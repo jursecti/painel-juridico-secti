@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* Painel público do Setor Jurídico - SECTI/PE (endereço do GitHub Pages).
+   Este arquivo só busca a versão mais nova do painel e a mostra. Não precisa ser alterado
+   quando o painel mudar. Não contém dados nem senhas. */
+(function () {
+  var ENDERECO = 'https://script.google.com/macros/s/AKfycbx9q5Ig6cmVFUC1tIujhHPec1tGrltjWzo1COScpi1luD5es9DIDMr7AEK_GdBicq881g/exec?bruto=1';
+  var CHAVE = 'paginaDoPainel';
+
+  function baixar() {
+    // "omit": não envia a conta Google do visitante (é ela que causava o erro no celular)
+    return fetch(ENDERECO, { credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (t) {
+        if (t.indexOf('</html>') < 0 || t.indexOf('CONFIG_PUBLICO') < 0) throw new Error('página incompleta');
+        return t;
+      });
+  }
+
+  var salva = null;
+  try { salva = localStorage.getItem(CHAVE); } catch (e) { }
+
+  if (salva) {
+    // Abre na hora com a última versão e confere se há uma mais nova
+    baixar().then(function (nova) {
+      if (nova !== salva) { localStorage.setItem(CHAVE, nova); location.reload(); }
+    }).catch(function () { });
+    document.write(salva);
+    return;
+  }
+
+  document.write('<title>Painel do Setor Jurídico - SECTI/PE</title><p id="espera" style="font-family:Arial;padding:24px">Carregando o painel…</p>');
+  baixar().then(function (nova) {
+    var guardou = false;
+    try { localStorage.setItem(CHAVE, nova); guardou = true; } catch (e) { }
+    if (guardou) { location.reload(); return; }
+    document.open(); document.write(nova); document.close();
+  }).catch(function () {
+    var p = document.getElementById('espera');
+    if (p) p.textContent = 'Não foi possível carregar o painel agora. Atualize a página em alguns instantes.';
+  });
+})();
+</script>
+</html>
